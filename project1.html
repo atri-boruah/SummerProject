@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Event Ticketing & Live Wall</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    header span.subtitle { font-size: 0.85rem; color: var(--muted); }
+
+    .header-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+    .pill-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); }
+    .pill-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 0.5rem;
+    }
+
+    .card-header h2 { font-size: 1.05rem; font-weight: 600; }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-sql { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-mongo { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.92rem;
+      margin-bottom: 0.85rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: #7dd3fc; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #334155; }
+
+    .tier-list { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+    .tier-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.85rem;
+    }
+    .tier-top { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.35rem; }
+    .progress-bg { width: 100%; height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s ease; }
+
+    .ticket-pass {
+      background: linear-gradient(135deg, #0c4a6e, #1e293b);
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 0.25rem;
+    }
+    .ticket-code {
+      font-family: monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin: 0.35rem 0;
+    }
+
+    .status-msg {
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+    }
+    .status-msg.success { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .status-msg.error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .poll-option {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.15s ease;
+    }
+    .poll-option:hover { border-color: var(--accent); }
+    .poll-bar {
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      background: rgba(56, 189, 248, 0.2);
+      transition: width 0.35s ease;
+      z-index: 0;
+    }
+    .poll-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+    }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+
+    .post-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .post-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
+    .post-author { font-weight: 600; color: var(--text); }
+    .post-text { font-size: 0.93rem; margin-bottom: 0.6rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.6rem; }
+    .tag { font-size: 0.72rem; background: var(--bg); color: #7dd3fc; padding: 0.15rem 0.5rem; border-radius: 999px; }
+
+    .post-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .react-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .react-btn:hover { border-color: var(--accent); }
+
+    .replies {
+      margin-top: 0.65rem;
+      padding-left: 0.75rem;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .reply-item { font-size: 0.82rem; color: #cbd5e1; }
+    .reply-form { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+    .reply-form input { margin-bottom: 0; padding: 0.4rem 0.6rem; font-size: 0.82rem; }
+    .reply-form button { width: auto; padding: 0.4rem 0.75rem; font-size: 0.82rem; }
+
+    .hidden { display: none; }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 0.75rem 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.75rem; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      header, .right-col, .no-print { display: none !important; }
+      .container { display: block; }
+      .ticket-pass { border: 2px solid #000; background: #fff; color: #000; }
+      .ticket-code { color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Campus Event Ticketing & Live Wall</h1>
+      <span class="subtitle">Localhost Workspace • Empty Initial State (localStorage)</span>
+    </div>
+    <div class="header-actions">
+      <button class="pill-btn active" id="tabAttendee" onclick="switchMode('attendee')">Attendee View</button>
+      <button class="pill-btn" id="tabOrganizer" onclick="switchMode('organizer')">Organizer & Setup</button>
+      <button class="pill-btn" onclick="clearAllStorage()">Clear Storage</button>
+    </div>
+  </header>
+
+  <!-- ATTENDEE VIEW -->
+  <main class="container" id="attendeeView">
+    <section class="left-col">
+      <div class="card no-print">
+        <div class="card-header">
+          <h2>1. Select Event & Seat Tiers</h2>
+          <span class="badge badge-sql">SQL Store</span>
+        </div>
+        <label for="eventSelect">Event</label>
+        <select id="eventSelect" onchange="renderAll()"></select>
+        <div class="tier-list" id="tierList"></div>
+      </div>
+
+      <div class="card no-print">
+        <div class="card-header">
+          <h2>2. Book Ticket</h2>
+          <span class="badge badge-sql">ACID Check</span>
+        </div>
+        <form id="bookingForm" onsubmit="handleBooking(event)">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" required />
+
+          <label for="email">Email</label>
+          <input type="email" id="email" required />
+
+          <label for="studentId">Student / Roll ID (Unique per Event)</label>
+          <input type="text" id="studentId" required />
+
+          <label for="tierSelect">Ticket Tier</label>
+          <select id="tierSelect"></select>
+
+          <button type="submit" class="btn" id="bookBtn">Confirm Registration</button>
+        </form>
+        <div id="bookingMsg"></div>
+      </div>
+
+      <div class="card hidden" id="ticketPassCard">
+        <div class="card-header">
+          <h2>Digital Ticket</h2>
+          <button class="pill-btn no-print" onclick="window.print()">Print Pass</button>
+        </div>
+        <div class="ticket-pass" id="ticketPassContent"></div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="pollQuestion">Live Poll</h2>
+          <span class="badge badge-mongo">MongoDB</span>
+        </div>
+        <div id="pollOptions"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Event Wall</h2>
+          <span class="badge badge-mongo">wall_posts</span>
+        </div>
+        <form id="postForm" onsubmit="handleNewPost(event)" style="margin-bottom: 1rem;">
+          <input type="text" id="postAuthor" placeholder="Name" required />
+          <textarea id="postMessage" rows="2" placeholder="Write a message..." required></textarea>
+          <input type="text" id="postTags" placeholder="Tags (comma-separated)" />
+          <button type="submit" class="btn" id="postBtn">Post</button>
+        </form>
+
+        <div class="filter-row" id="tagFilters"></div>
+        <div id="wallFeed"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ORGANIZER & SETUP VIEW -->
+  <main class="container hidden" id="organizerView" style="grid-template-columns: 1fr;">
+    <div class="card">
+      <div class="card-header">
+        <h2>Create Event</h2>
+        <span class="badge badge-sql">events + tiers</span>
+      </div>
+      <form onsubmit="handleCreateEvent(event)">
+        <div class="row-2">
+          <div>
+            <label for="evTitle">Event Title</label>
+            <input type="text" id="evTitle" required />
+          </div>
+          <div>
+            <label for="evVenue">Venue</label>
+            <input type="text" id="evVenue" required />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label for="evDate">Date & Time</label>
+            <input type="text" id="evDate" required />
+          </div>
+          <div>
+            <label for="tierNameInput">Initial Tier Name</label>
+            <input type="text" id="tierNameInput" required />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label for="tierPriceInput">Tier Price</label>
+            <input type="number" id="tierPriceInput" min="0" value="0" required />
+          </div>
+          <div>
+            <label for="tierCapInput">Tier Capacity</label>
+            <input type="number" id="tierCapInput" min="1" value="50" required />
+          </div>
+        </div>
+        <button type="submit" class="btn">Save Event</button>
+      </form>
+      <div id="createEventMsg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Create Poll for Selected Event</h2>
+        <span class="badge badge-mongo">polls</span>
+      </div>
+      <form onsubmit="handleCreatePoll(event)">
+        <label for="pollQuestionInput">Question</label>
+        <input type="text" id="pollQuestionInput" required />
+        <div class="row-2">
+          <div>
+            <label for="pollOpt1">Option 1</label>
+            <input type="text" id="pollOpt1" required />
+          </div>
+          <div>
+            <label for="pollOpt2">Option 2</label>
+            <input type="text" id="pollOpt2" required />
+          </div>
+        </div>
+        <button type="submit" class="btn">Save Poll</button>
+      </form>
+      <div id="createPollMsg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Check-In & Attendance</h2>
+        <span class="badge badge-sql">SQL Report</span>
+      </div>
+
+      <div class="stats-grid" id="orgStats"></div>
+
+      <form onsubmit="handleCheckIn(event)" style="display: flex; gap: 0.6rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <input type="text" id="checkInInput" placeholder="Ticket Code" style="flex: 1; margin-bottom: 0; min-width: 220px;" required />
+        <button type="submit" class="btn" style="width: auto; padding: 0.6rem 1.25rem;">Check In</button>
+      </form>
+      <div id="checkInMsg" style="margin-bottom: 1rem;"></div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket Code</th>
+              <th>Attendee</th>
+              <th>Student ID</th>
+              <th>Event</th>
+              <th>Tier</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="ticketsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "campus_event_empty_v1";
+
+    const EMPTY_STATE = {
+      events: [],
+      tickets: [],
+      polls: [],
+      wall_posts: []
+    };
+
+    let state = loadState();
+    let activeTag = "all";
+    let activeTicketCode = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(EMPTY_STATE);
+      } catch {
+        return structuredClone(EMPTY_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function clearAllStorage() {
+      if (confirm("Clear all stored events, tickets, polls, and posts?")) {
+        state = structuredClone(EMPTY_STATE);
+        activeTicketCode = null;
+        activeTag = "all";
+        saveState();
+        document.getElementById("ticketPassCard").classList.add("hidden");
+        renderAll();
+        renderOrganizer();
+      }
+    }
+
+    function switchMode(mode) {
+      const isAttendee = mode === "attendee";
+      document.getElementById("attendeeView").classList.toggle("hidden", !isAttendee);
+      document.getElementById("organizerView").classList.toggle("hidden", isAttendee);
+      document.getElementById("tabAttendee").classList.toggle("active", isAttendee);
+      document.getElementById("tabOrganizer").classList.toggle("active", !isAttendee);
+      if (!isAttendee) renderOrganizer();
+    }
+
+    function getSelectedEvent() {
+      if (!state.events.length) return null;
+      const select = document.getElementById("eventSelect");
+      const id = Number(select.value) || state.events[0].event_id;
+      return state.events.find(e => e.event_id === id) || state.events[0];
+    }
+
+    function generateTicketCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "TKT-";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function handleCreateEvent(e) {
+      e.preventDefault();
+      const title = document.getElementById("evTitle").value.trim();
+      const venue = document.getElementById("evVenue").value.trim();
+      const event_date = document.getElementById("evDate").value.trim();
+      const tier_name = document.getElementById("tierNameInput").value.trim();
+      const price = Number(document.getElementById("tierPriceInput").value);
+      const capacity = Number(document.getElementById("tierCapInput").value);
+
+      const event_id = Date.now();
+      state.events.push({
+        event_id,
+        title,
+        venue,
+        event_date,
+        tiers: [{ tier_id: event_id + 1, tier_name, price, capacity, seats_sold: 0 }]
+      });
+      saveState();
+      e.target.reset();
+      document.getElementById("tierPriceInput").value = "0";
+      document.getElementById("tierCapInput").value = "50";
+      document.getElementById("createEventMsg").innerHTML = `<div class="status-msg success">Event created.</div>`;
+      renderEventSelector(event_id);
+      renderAll();
+    }
+
+    function handleCreatePoll(e) {
+      e.preventDefault();
+      const ev = getSelectedEvent();
+      const msg = document.getElementById("createPollMsg");
+      if (!ev) {
+        msg.innerHTML = `<div class="status-msg error">Create an event first.</div>`;
+        return;
+      }
+      const question = document.getElementById("pollQuestionInput").value.trim();
+      const opt1 = document.getElementById("pollOpt1").value.trim();
+      const opt2 = document.getElementById("pollOpt2").value.trim();
+
+      state.polls = state.polls.filter(p => p.event_id !== ev.event_id);
+      state.polls.push({
+        _id: "poll_" + Date.now(),
+        event_id: ev.event_id,
+        question,
+        options: [
+          { id: "opt_1", label: opt1, votes: 0 },
+          { id: "opt_2", label: opt2, votes: 0 }
+        ],
+        voted_keys: []
+      });
+      saveState();
+      e.target.reset();
+      msg.innerHTML = `<div class="status-msg success">Poll saved for ${escapeHtml(ev.title)}.</div>`;
+      renderPoll();
+    }
+
+    function renderEventSelector(selectedId = null) {
+      const select = document.getElementById("eventSelect");
+      if (!state.events.length) {
+        select.innerHTML = `<option value="">No events created yet</option>`;
+        return;
+      }
+      const currentVal = selectedId || select.value;
+      select.innerHTML = state.events
+        .map(e => `<option value="${e.event_id}">${escapeHtml(e.title)} (${escapeHtml(e.event_date)})</option>`)
+        .join("");
+      if (currentVal && state.events.some(e => e.event_id === Number(currentVal))) {
+        select.value = String(currentVal);
+      }
+    }
+
+    function renderTiers() {
+      const ev = getSelectedEvent();
+      const list = document.getElementById("tierList");
+      const tierSelect = document.getElementById("tierSelect");
+      const bookBtn = document.getElementById("bookBtn");
+
+      if (!ev) {
+        list.innerHTML = `<p class="empty-state">No events yet. Switch to Organizer & Setup to create one.</p>`;
+        tierSelect.innerHTML = "";
+        bookBtn.disabled = true;
+        return;
+      }
+      bookBtn.disabled = false;
+
+      list.innerHTML = ev.tiers.map(t => {
+        const pct = Math.min(100, Math.round((t.seats_sold / t.capacity) * 100));
+        const rem = t.capacity - t.seats_sold;
+        return `
+          <div class="tier-item">
+            <div class="tier-top">
+              <span>${escapeHtml(t.tier_name)} • ${t.price === 0 ? "Free" : t.price}</span>
+              <span style="color:${rem === 0 ? 'var(--danger)' : 'var(--muted)'}">${rem} / ${t.capacity} left</span>
+            </div>
+            <div class="progress-bg"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+
+      tierSelect.innerHTML = ev.tiers.map(t => {
+        const rem = t.capacity - t.seats_sold;
+        return `<option value="${t.tier_id}" ${rem === 0 ? "disabled" : ""}>${escapeHtml(t.tier_name)} (${rem === 0 ? "Sold Out" : `${rem} left`})</option>`;
+      }).join("");
+    }
+
+    function handleBooking(e) {
+      e.preventDefault();
+      const ev = getSelectedEvent();
+      const msgBox = document.getElementById("bookingMsg");
+      if (!ev) {
+        msgBox.innerHTML = `<div class="status-msg error">No event selected.</div>`;
+        return;
+      }
+
+      const full_name = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const student_id = document.getElementById("studentId").value.trim().toUpperCase();
+      const tier_id = Number(document.getElementById("tierSelect").value);
+
+      const duplicate = state.tickets.find(t => t.event_id === ev.event_id && (t.student_id === student_id || t.email === email));
+      if (duplicate) {
+        msgBox.innerHTML = `<div class="status-msg error">Duplicate registration (Ticket: <b>${duplicate.ticket_code}</b>).</div>`;
+        return;
+      }
+
+      const tier = ev.tiers.find(t => t.tier_id === tier_id);
+      if (!tier || tier.seats_sold >= tier.capacity) {
+        msgBox.innerHTML = `<div class="status-msg error">Tier is sold out.</div>`;
+        return;
+      }
+
+      tier.seats_sold += 1;
+      const ticket_code = generateTicketCode();
+      state.tickets.unshift({
+        ticket_code,
+        event_id: ev.event_id,
+        tier_id: tier.tier_id,
+        tier_name: tier.tier_name,
+        full_name,
+        email,
+        student_id,
+        status: "CONFIRMED"
+      });
+      activeTicketCode = ticket_code;
+      saveState();
+
+      document.getElementById("postAuthor").value = full_name;
+      msgBox.innerHTML = `<div class="status-msg success">Ticket issued: <b>${ticket_code}</b>.</div>`;
+      document.getElementById("ticketPassCard").classList.remove("hidden");
+      document.getElementById("ticketPassContent").innerHTML = `
+        <div style="font-size:0.85rem;color:#bae6fd;">${escapeHtml(ev.title)}</div>
+        <div class="ticket-code">${ticket_code}</div>
+        <div style="font-size:0.9rem;"><b>${escapeHtml(full_name)}</b> (${escapeHtml(student_id)})</div>
+        <div style="font-size:0.82rem;color:#cbd5e1;margin-top:0.25rem;">${escapeHtml(tier.tier_name)} • ${escapeHtml(ev.venue)} • ${escapeHtml(ev.event_date)}</div>
+      `;
+
+      document.getElementById("bookingForm").reset();
+      renderTiers();
+    }
+
+    function renderPoll() {
+      const ev = getSelectedEvent();
+      const qEl = document.getElementById("pollQuestion");
+      const optsEl = document.getElementById("pollOptions");
+      const poll = ev ? state.polls.find(p => p.event_id === ev.event_id) : null;
+
+      if (!poll) {
+        qEl.textContent = "Live Poll";
+        optsEl.innerHTML = `<p class="empty-state">No poll created for this event.</p>`;
+        return;
+      }
+
+      qEl.textContent = poll.question;
+      const total = poll.options.reduce((s, o) => s + o.votes, 0) || 1;
+      optsEl.innerHTML = poll.options.map(o => {
+        const pct = Math.round((o.votes / total) * 100);
+        return `
+          <div class="poll-option" onclick="votePoll('${poll._id}', '${o.id}')">
+            <div class="poll-bar" style="width:${pct}%"></div>
+            <div class="poll-content">
+              <span>${escapeHtml(o.label)}</span>
+              <span><b>${o.votes}</b> (${pct}%)</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function votePoll(pollId, optId) {
+      const poll = state.polls.find(p => p._id === pollId);
+      const voterKey = activeTicketCode || "local-browser-user";
+      if (poll.voted_keys.includes(voterKey)) return;
+      const opt = poll.options.find(o => o.id === optId);
+      if (opt) {
+        opt.votes += 1;
+        poll.voted_keys.push(voterKey);
+        saveState();
+        renderPoll();
+      }
+    }
+
+    function handleNewPost(e) {
+      e.preventDefault();
+      const ev = getSelectedEvent();
+      if (!ev) return;
+
+      const author_name = document.getElementById("postAuthor").value.trim();
+      const message = document.getElementById("postMessage").value.trim();
+      const tags = document.getElementById("postTags").value
+        .split(",")
+        .map(t => t.trim().toLowerCase().replace(/^#/, ""))
+        .filter(Boolean);
+
+      state.wall_posts.unshift({
+        _id: "post_" + Date.now(),
+        event_id: ev.event_id,
+        author_name,
+        message,
+        tags,
+        reactions: { fire: 0, clap: 0 },
+        replies: [],
+        created_at: new Date().toISOString()
+      });
+      saveState();
+      document.getElementById("postMessage").value = "";
+      document.getElementById("postTags").value = "";
+      renderWall();
+    }
+
+    function reactPost(postId, type) {
+      const post = state.wall_posts.find(p => p._id === postId);
+      if (post) {
+        post.reactions[type] = (post.reactions[type] || 0) + 1;
+        saveState();
+        renderWall();
+      }
+    }
+
+    function addReply(e, postId) {
+      e.preventDefault();
+      const input = document.getElementById("reply_" + postId);
+      const text = input.value.trim();
+      if (!text) return;
+      const post = state.wall_posts.find(p => p._id === postId);
+      const author = document.getElementById("postAuthor").value.trim() || "Attendee";
+      post.replies.push({ author_name: author, text });
+      saveState();
+      renderWall();
+    }
+
+    function renderWall() {
+      const ev = getSelectedEvent();
+      const feed = document.getElementById("wallFeed");
+      const filters = document.getElementById("tagFilters");
+
+      if (!ev) {
+        filters.innerHTML = "";
+        feed.innerHTML = `<p class="empty-state">No event selected.</p>`;
+        return;
+      }
+
+      const posts = state.wall_posts.filter(p => p.event_id === ev.event_id);
+      const allTags = new Set();
+      posts.forEach(p => p.tags.forEach(t => allTags.add(t)));
+
+      filters.innerHTML = posts.length
+        ? `<button class="pill-btn ${activeTag === 'all' ? 'active' : ''}" onclick="activeTag='all';renderWall();">All (${posts.length})</button>` +
+          Array.from(allTags).map(t =>
+            `<button class="pill-btn ${activeTag === t ? 'active' : ''}" onclick="activeTag='${t}';renderWall();">#${escapeHtml(t)}</button>`
+          ).join("")
+        : "";
+
+      const filtered = activeTag === "all" ? posts : posts.filter(p => p.tags.includes(activeTag));
+      if (!filtered.length) {
+        feed.innerHTML = `<p class="empty-state">No posts yet.</p>`;
+        return;
+      }
+
+      feed.innerHTML = filtered.map(p => {
+        const timeStr = new Date(p.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="post-card">
+            <div class="post-meta">
+              <span class="post-author">${escapeHtml(p.author_name)}</span>
+              <span>${timeStr}</span>
+            </div>
+            <div class="post-text">${escapeHtml(p.message)}</div>
+            ${p.tags.length ? `<div class="tags">${p.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+            <div class="post-actions">
+              <button class="react-btn" onclick="reactPost('${p._id}', 'fire')">🔥 ${p.reactions.fire || 0}</button>
+              <button class="react-btn" onclick="reactPost('${p._id}', 'clap')">👏 ${p.reactions.clap || 0}</button>
+            </div>
+            ${p.replies.length ? `
+              <div class="replies">
+                ${p.replies.map(r => `<div class="reply-item"><b>${escapeHtml(r.author_name)}:</b> ${escapeHtml(r.text)}</div>`).join("")}
+              </div>` : ""}
+            <form class="reply-form" onsubmit="addReply(event, '${p._id}')">
+              <input type="text" id="reply_${p._id}" placeholder="Reply..." />
+              <button type="submit" class="btn btn-secondary">Reply</button>
+            </form>
+          </div>`;
+      }).join("");
+    }
+
+    function renderOrganizer() {
+      const total = state.tickets.length;
+      const checkedIn = state.tickets.filter(t => t.status === "CHECKED_IN").length;
+      const pct = total ? Math.round((checkedIn / total) * 100) : 0;
+
+      document.getElementById("orgStats").innerHTML = `
+        <div class="stat-box"><div class="stat-val">${total}</div><div class="stat-lbl">Tickets Issued</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--success)">${checkedIn}</div><div class="stat-lbl">Checked In</div></div>
+        <div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-lbl">Attendance Rate</div></div>
+      `;
+
+      document.getElementById("ticketsTableBody").innerHTML = state.tickets.length
+        ? state.tickets.map(t => {
+            const ev = state.events.find(e => e.event_id === t.event_id);
+            const statusColor = t.status === "CHECKED_IN" ? "var(--success)" : "var(--warning)";
+            return `
+              <tr>
+                <td style="font-family:monospace;font-weight:700;">${t.ticket_code}</td>
+                <td>${escapeHtml(t.full_name)}</td>
+                <td>${escapeHtml(t.student_id)}</td>
+                <td>${ev ? escapeHtml(ev.title) : ""}</td>
+                <td>${escapeHtml(t.tier_name)}</td>
+                <td style="color:${statusColor};font-weight:600;">${t.status}</td>
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="6" class="empty-state">No tickets issued yet.</td></tr>`;
+    }
+
+    function handleCheckIn(e) {
+      e.preventDefault();
+      const code = document.getElementById("checkInInput").value.trim().toUpperCase();
+      const msg = document.getElementById("checkInMsg");
+      const ticket = state.tickets.find(t => t.ticket_code === code);
+      if (!ticket) {
+        msg.innerHTML = `<div class="status-msg error">Ticket not found.</div>`;
+        return;
+      }
+      if (ticket.status === "CHECKED_IN") {
+        msg.innerHTML = `<div class="status-msg error">Already checked in.</div>`;
+        return;
+      }
+      ticket.status = "CHECKED_IN";
+      saveState();
+      msg.innerHTML = `<div class="status-msg success">Checked in ${escapeHtml(ticket.full_name)}.</div>`;
+      document.getElementById("checkInInput").value = "";
+      renderOrganizer();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[m]);
+    }
+
+    function renderAll() {
+      renderTiers();
+      renderPoll();
+      renderWall();
+    }
+
+    renderEventSelector();
+    renderAll();
+  </script>
+</body>
+</html>
